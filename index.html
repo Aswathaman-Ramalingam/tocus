@@ -2,42 +2,44 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="stylesheet" href="/src/styles.css" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Tauri App</title>
-    <script type="module" src="/src/main.ts" defer></script>
+    <title>TOCUS</title>
+    <link rel="stylesheet" href="/src/styles.css" />
+    <script type="module" src="/src/main.ts"></script>
   </head>
 
   <body>
-    <main class="container">
-      <h1>Welcome to Tauri</h1>
+    <main class="screen">
+      <section class="panel" id="timer-panel" data-status="idle" aria-label="Pomodoro timer">
+        <h1 class="brand">TOCUS</h1>
 
-      <div class="row">
-        <a href="https://vite.dev" target="_blank">
-          <img src="/src/assets/vite.svg" class="logo vite" alt="Vite logo" />
-        </a>
-        <a href="https://tauri.app" target="_blank">
-          <img
-            src="/src/assets/tauri.svg"
-            class="logo tauri"
-            alt="Tauri logo"
-          />
-        </a>
-        <a href="https://www.typescriptlang.org/docs" target="_blank">
-          <img
-            src="/src/assets/typescript.svg"
-            class="logo typescript"
-            alt="typescript logo"
-          />
-        </a>
-      </div>
-      <p>Click on the Tauri logo to learn more about the framework</p>
+        <button
+          type="button"
+          class="timer"
+          id="timer-display"
+          role="timer"
+          aria-live="off"
+          aria-label="Edit timer duration"
+          title="Click to edit duration"
+        >25:00</button>
+        <input
+          type="text"
+          class="timer timer-input"
+          id="timer-input"
+          inputmode="numeric"
+          maxlength="5"
+          autocomplete="off"
+          spellcheck="false"
+          aria-label="Timer duration in minutes or MM:SS"
+          hidden
+        />
 
-      <form class="row" id="greet-form">
-        <input id="greet-input" placeholder="Enter a name..." />
-        <button type="submit">Greet</button>
-      </form>
-      <p id="greet-msg"></p>
+        <div class="controls">
+          <button type="button" class="btn btn-primary" id="start-btn">Start</button>
+          <button type="button" class="btn btn-secondary" id="pause-btn" disabled>Pause</button>
+          <button type="button" class="btn btn-secondary" id="stop-btn" disabled>Stop</button>
+        </div>
+      </section>
     </main>
   </body>
 </html>
