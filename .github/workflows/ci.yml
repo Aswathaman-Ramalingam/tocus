@@ -21,13 +21,16 @@ env:
   GIT_DEFAULT_HASH: sha256
 
 jobs:
+  # ==========================================
+  # FRONTEND BUILD
+  # ==========================================
   web:
     name: Build Frontend
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
@@ -35,7 +38,7 @@ jobs:
           version: 12
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: pnpm
@@ -52,6 +55,9 @@ jobs:
         with:
           path: dist
 
+  # ==========================================
+  # GITHUB PAGES DEPLOYMENT
+  # ==========================================
   deploy:
     name: Deploy GitHub Pages
     needs: web
@@ -67,26 +73,27 @@ jobs:
         id: deployment
         uses: actions/deploy-pages@v4
 
+  # ==========================================
+  # DESKTOP BUILD
+  # Linux / Windows / macOS
+  # ==========================================
   desktop:
     name: Build Desktop (${{ matrix.os-name }})
-    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
-    needs: web
+    runs-on: ${{ matrix.platform }}
+
     strategy:
       fail-fast: false
       matrix:
         include:
           - os-name: linux
             platform: ubuntu-22.04
+
           - os-name: windows
             platform: windows-latest
-          - os-name: macos
-            platform: macos-latest
-
-    runs-on: ${{ matrix.platform }}
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
@@ -94,7 +101,7 @@ jobs:
           version: 12
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: pnpm
@@ -136,29 +143,33 @@ jobs:
         shell: bash
         run: |
           mkdir -p src/build
+
           find src-tauri/target/release/bundle -type f \
             \( -name '*.AppImage' -o -name '*.deb' -o -name '*.rpm' \
                -o -name '*.msi' -o -name '*.exe' \
                -o -name '*.dmg' \) \
             -exec cp -v {} src/build/ \;
+
           ls -la src/build
 
       - name: Upload desktop artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: tocus-${{ matrix.os-name }}
           path: src/build/*
           if-no-files-found: error
 
+  # ==========================================
+  # ANDROID BUILD
+  # APK / AAB
+  # ==========================================
   android:
     name: Build Android
-    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
-    needs: web
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
@@ -166,13 +177,13 @@ jobs:
           version: 12
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: pnpm
 
       - name: Setup Java (JDK 17)
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
@@ -194,7 +205,12 @@ jobs:
 
       - name: Install Android SDK packages and NDK
         run: |
-          sdkmanager --install "platform-tools" "platforms;android-34" "build-tools;34.0.0" "ndk;27.2.12479018"
+          sdkmanager --install \
+            "platform-tools" \
+            "platforms;android-34" \
+            "build-tools;34.0.0" \
+            "ndk;27.2.12479018"
+
           echo "ANDROID_HOME=$ANDROID_SDK_ROOT" >> "$GITHUB_ENV"
           echo "NDK_HOME=$ANDROID_SDK_ROOT/ndk/27.2.12479018" >> "$GITHUB_ENV"
 
@@ -211,27 +227,33 @@ jobs:
         shell: bash
         run: |
           mkdir -p src/build
+
           find src-tauri/gen/android/app/build/outputs -type f \
             \( -name '*.apk' -o -name '*.aab' \) \
             -exec cp -v {} src/build/ \;
+
           ls -la src/build
 
       - name: Upload Android artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: tocus-android
           path: src/build/*
           if-no-files-found: error
 
+  # ==========================================
+  # GITHUB RELEASE
+  # Only version tags (v*)
+  # ==========================================
   release:
     name: Publish GitHub Release
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [desktop, android]
+    needs: [web, desktop, android]
     runs-on: ubuntu-latest
 
     steps:
       - name: Download all built artifacts into src/build
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v5
         with:
           path: src/build
           merge-multiple: true
